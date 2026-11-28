@@ -19,17 +19,17 @@ export default function Home() {
   return (
     <div className="space-y-6 max-w-3xl mx-auto py-2">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-gray-900">Panel de Pruebas de APIs</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Explorador de APIs</h1>
         <p className="text-gray-600 text-sm">
-          Prueba cualquier enlace en tiempo real y guarda las APIs que te interesen para volver a ellas.
+          Pega cualquier enlace que devuelva JSON, míralo de forma visual y guarda las APIs que te interesen para volver a ellas.
         </p>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-gray-100 pb-4">
           <div>
-            <h2 className="font-semibold text-gray-900 text-base">Probador de APIs</h2>
-            <p className="text-xs text-gray-500">Introduce una URL para enviar la petición a través del servidor.</p>
+            <h2 className="font-semibold text-gray-900 text-base">Explorar una API</h2>
+            <p className="text-xs text-gray-500">Introduce una URL y la consultamos a través del servidor.</p>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>

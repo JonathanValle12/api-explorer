@@ -3,8 +3,8 @@ import "./globals.css";
 import SiteHeader from "./components/ui/SideHeader";
 
 export const metadata: Metadata = {
-  title: "Lab APIs - Portafolio",
-  description: "Laboratorio de consumo de APIs con arquitectura type-safe y proxy",
+  title: "API Explorer",
+  description: "Explora cualquier API pública en una vista visual: tarjetas, imágenes y datos relacionados.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

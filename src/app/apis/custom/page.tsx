@@ -67,7 +67,7 @@ function Explorer() {
     if (!url) {
         return (
             <ApiViewContainer
-                title="Probador Dinámico de API"
+                title="Explorador de API"
                 description="Todavía no has indicado ninguna URL."
                 loading={false}
                 error={null}
@@ -85,7 +85,7 @@ function Explorer() {
 
     return (
         <ApiViewContainer
-            title="Probador Dinámico de API"
+            title="Explorador de API"
             description={`Endpoint analizado: ${url}`}
             loading={loading}
             error={error}

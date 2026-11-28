@@ -8,12 +8,12 @@ export default function SiteHeader() {
 
     return (
         <nav className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
-            <Link href="/" className="font-bold text-blue-600 text-base">🚀 Lab APIs </Link>
+            <Link href="/" className="font-bold text-blue-600 text-base">🚀 API Explorer</Link>
             <Link
                 href="/"
                 className={`text-sm font-medium transition-colors ${pathname === "/" ? "text-blue-600" : "text-gray-600 hover:text-gray-900"
                     }`}
-            > Inicio </Link>
+            >Inicio</Link>
         </nav>
     );
 }
