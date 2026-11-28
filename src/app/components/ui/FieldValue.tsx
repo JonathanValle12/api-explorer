@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Field, exploreHref, isApiUrl, refInfo, shortUrl } from "@/services/analyzer";
 
+// Claves numéricas que no llevan separador de miles
 const NO_THOUSANDS_KEY_RE = /year|año|id$|zip|postal|code|phone|tel|order|slot/i;
 
 function formatNumber(key: string, n: number): string {
@@ -17,6 +18,7 @@ function formatDate(v: string): string {
     return hasTime ? d.toLocaleString("es-ES") : d.toLocaleDateString("es-ES");
 }
 
+// Algunas APIs devuelven HTML dentro del texto
 const HTML_RE = /<\/?[a-z][^>]*>/i;
 
 function plain(v: string): string {
@@ -31,6 +33,7 @@ function plain(v: string): string {
         .trim();
 }
 
+// Acorta las URLs largas, el texto completo queda en el tooltip
 function chipText(s: string): string {
     if (!/^https?:\/\//i.test(s)) return s;
     try {
@@ -70,6 +73,7 @@ export default function FieldValue({ field }: { field: Field }) {
         case "url": {
             const href = String(value).trim();
 
+            // Las URL de API se exploran dentro de la app, las de páginas web abren una pestaña nueva
             if (!isApiUrl(href)) {
                 return (
                     <a

@@ -1,3 +1,4 @@
+// Analiza cualquier JSON sin conocer la API y decide cómo mostrarlo (titulo, imagen, campos), con reglas propias
 export type JsonObject = Record<string, unknown>;
 
 export type ValueKind = | "null" | "boolean" | "number" | "text" | "longtext" | "date" | "email" | "url" | "image" | "ref" | "primitiveList" | "objectList" | "object";
@@ -68,6 +69,7 @@ export function isImageUrl(value: unknown, key = ""): boolean {
     return IMAGE_EXT_RE.test(v) || IMAGE_KEY_RE.test(key);
 }
 
+// Convierte nombres de campos como first_name en etiquetas legibles para mostrar
 export function humanize(key: string): string {
     const s = key
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -77,10 +79,12 @@ export function humanize(key: string): string {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Cambia los guiones por espacios en textos como "keen-eye" (solo si parecen un slug)
 export function prettifySlug(s: string): string {
     return /^[a-z0-9]+([-_][a-z0-9]+)+$/.test(s) ? s.replace(/[-_]/g, " ") : s;
 }
 
+// Acorta una URL a dominio y ruta, sin parámetros (así no se enseñan claves de API)
 export function shortUrl(url: string): string {
     try {
         const u = new URL(url);
@@ -92,6 +96,7 @@ export function shortUrl(url: string): string {
     }
 }
 
+// Adivina si una URL es de una API o de una página web, decide si "Explorar" la abre aqui o en otra pestaña
 export function isApiUrl(url: string): boolean {
     try {
         const u = new URL(url.trim());
@@ -108,6 +113,7 @@ export function isApiUrl(url: string): boolean {
 
 export const exploreHref = (url: string) => `/apis/custom?url=${encodeURIComponent(url.trim())}`;
 
+// Detecta enlaces a otros recursos con forma { name, url }, si la url está vacia, se muestra sin enlace
 export function refInfo(v: unknown): { label: string; url: string | null } | null {
     if (!isObject(v)) return null;
     const keys = Object.keys(v);
@@ -123,6 +129,7 @@ export function refInfo(v: unknown): { label: string; url: string | null } | nul
     return null;
 }
 
+// Indica si un valor tiene algo útil: null, textos vacíos y objetos o listas vacías cuentan como "sin contenido"
 export function hasContent(v: unknown): boolean {
     if (v === null || v === undefined) return false;
     if (typeof v === "string") return v.trim() !== "";
@@ -131,6 +138,7 @@ export function hasContent(v: unknown): boolean {
     return true;
 }
 
+// Decide que tipo de dato es un valor (texto, número, fecha, imagen, lista...) para saber cómo mostrarlo
 export function classify(key: string, value: unknown): ValueKind {
     if (value === null || value === undefined) return "null";
 
@@ -166,6 +174,7 @@ export interface KeyStat {
     codeLike: boolean;
 }
 
+// Mide cómo son los campos en toda la lista, para que se ordenen igual en todas las tarjetas
 export type ListStats = Map<string, KeyStat>;
 
 const CODE_VALUE_RE = /^\d+([.\-/]\d+)*$/;
@@ -188,7 +197,7 @@ export function listStats(items: unknown[]): ListStats {
         for (const [k, v] of Object.entries(item)) {
             let kind = classify(k, v);
             if (kind === "null") continue;
-            if (kind === "longtext") kind = "text";
+            if (kind === "longtext") kind = "text"; // el texto largo se decide después, con la longitud media de la lista
             const e = acc.get(k) ?? { count: 0, values: new Set<string>(), kinds: new Map(), textN: 0, lenSum: 0, codeN: 0 };
             e.count++;
             e.values.add(typeof v === "object" ? JSON.stringify(v).slice(0, 200) : String(v));
@@ -226,6 +235,7 @@ export function listStats(items: unknown[]): ListStats {
     return out;
 }
 
+// Campos técnicos (ids, hashes) que interesan menos al usuario
 const TECH_KEY_RE = /^(id|_id|uuid|guid|node_id|etag|hash|sha|checksum|gravatar_id)$|_id$|^__/i;
 const CATALOG_KEY_RE = /(^|_)(reference|accession|catalog|catalogue|inventory|sku|isbn|ean)(_|$)/i;
 
@@ -245,6 +255,7 @@ const BASE_SCORE: Record<ValueKind, number> = {
     null: 0,
 };
 
+// Da puntos a campos según su tipo y su utilidad, los de más puntos se muestran primero
 function scoreField(key: string, kind: ValueKind, value: unknown, stats?: ListStats): number {
     const st = stats?.get(key);
     const k = st ? st.kind : kind;
@@ -264,7 +275,7 @@ function scoreField(key: string, kind: ValueKind, value: unknown, stats?: ListSt
     if (st && st.total > 0) {
         s += Math.round((10 * st.count) / st.total);
         if (st.total > 1) {
-            if (st.distinct <= 1) s -= 25;
+            if (st.distinct <= 1) s -= 25; // si vale lo mismo en todos los elementos, aporta poco
             else if (st.distinct === st.total) s += 5;
         }
     }
@@ -291,6 +302,7 @@ const ID_KEYS = ["code", "id", "_id", "uuid"];
 const isTitleish = (v: unknown): v is string =>
     typeof v === "string" && v.trim() !== "" && v.length <= 120 && !isHttpUrl(v);
 
+// Elige el titulo de un elemento buscando campos como name o title y si no los hay, otras alternativas
 export function pickTitle(obj: JsonObject): { title: string | null; usedKey: string | null } {
     const keys = Object.keys(obj);
     const find = (cands: string[]) =>
@@ -323,6 +335,7 @@ export function pickTitle(obj: JsonObject): { title: string | null; usedKey: str
 const hasDirectTitle = (o: JsonObject) =>
     Object.keys(o).some((k) => NAME_KEYS.includes(k.toLowerCase()) && isTitleish(o[k]));
 
+// Si cada elemento viene envuelto como { score, show: {...} }, usa el objeto de dentro
 export function unwrapItem(item: unknown): unknown {
     if (!isObject(item)) return item;
     const entries = Object.entries(item);
@@ -343,6 +356,7 @@ export interface FoundImage {
     url: string;
 }
 
+// Recorre el JSON y reúne las URLs de imágenes que encuentre
 export function collectImages(node: unknown, maxDepth = 4, limit = 24): FoundImage[] {
     const out: FoundImage[] = [];
     const seen = new Set<string>();
@@ -367,11 +381,13 @@ export function collectImages(node: unknown, maxDepth = 4, limit = 24): FoundIma
 
 const MAIN_IMAGE_KEY_RE = /front_default|official|thumbnail|avatar|image|photo|picture|poster|cover|logo/i;
 
+// Elige la imagen principal: una cuyo nombre sugiera portada o avatar y si no, la primera
 export function pickMainImage(node: unknown, maxDepth = 4): string | null {
     const imgs = collectImages(node, maxDepth, 40);
     return (imgs.find((i) => MAIN_IMAGE_KEY_RE.test(i.key)) ?? imgs[0])?.url ?? null;
 }
 
+// Indica si un valor solo contiene imágenes, para no mostrarlo como datos
 export function isImageOnly(node: unknown): boolean {
     let images = 0;
     let others = 0;
@@ -395,6 +411,7 @@ export function isImageOnly(node: unknown): boolean {
 const LIST_KEYS = ["results", "items", "data", "list", "content", "elements", "entries", "records", "hits", "rows", "docs", "products", "users"];
 const TOTAL_KEYS = ["count", "total", "totalResults", "total_results", "total_count", "totalCount"];
 
+// Detecta si la respuesta es una lista, un registro único o un valor simple
 export function detectShape(data: unknown): Shape {
     if (Array.isArray(data)) {
         return { kind: "list", items: data, listKey: null, total: data.length, next: null, previous: null };
@@ -433,6 +450,7 @@ export function describeShape(shape: Shape): string {
 const SELF_URL_KEYS = ["url", "href", "link", "permalink", "self"];
 const API_LINK_KEYS = ["api_link", "apilink", "api_url", "apiurl", "resource_url"];
 
+// Busca en un elemento el enlace a su propia página en la API (por ejemplo _links.self)
 function findApiLink(item: JsonObject): string | null {
     const links = item._links ?? item.links;
     if (isObject(links)) {
@@ -445,8 +463,10 @@ function findApiLink(item: JsonObject): string | null {
     }
     return null;
 }
+// Tipos que no se muestran como fila en la tarjeta, porque se pintan aparte
 const HIDDEN_KINDS: ValueKind[] = ["image", "url", "null", "object", "objectList"];
 
+// Convierte objetos anidados en filas planas, como "Address > Geo > Lat"
 function flatten(fields: Field[], maxDepth = 2, limit = 80): Field[] {
     const out: Field[] = [];
 
@@ -470,6 +490,7 @@ export interface CardOptions {
     pick?: string[] | null;
 }
 
+// Prepara los datos de una tarjeta: titulo, imagen, id de la esquina, enlace y campos principales
 export function buildCard(item: unknown, index: number, stats?: ListStats, opts: CardOptions = {}): CardModel {
     const { maxFields = DEFAULT_FIELDS, pick = null } = opts;
     const badge = `#${index + 1}`;
@@ -489,6 +510,7 @@ export function buildCard(item: unknown, index: number, stats?: ListStats, opts:
     const exclude = new Set<string>();
     if (usedKey) exclude.add(usedKey);
 
+    // El id va en la esquina si es corto, si no, se muestra la posición del elemento
     let cornerBadge = badge;
     const idKey = Object.keys(item).find((k) => k.toLowerCase() === "id");
     const idVal = idKey ? item[idKey] : undefined;
@@ -497,6 +519,7 @@ export function buildCard(item: unknown, index: number, stats?: ListStats, opts:
         exclude.add(idKey);
     }
 
+    // Enlace de "Explorer": el de la API si lo hay, si no, url, href o similares
     let exploreUrl: string | null = findApiLink(item);
     for (const k of SELF_URL_KEYS) {
         const real = Object.keys(item).find((x) => x.toLowerCase() === k);
@@ -526,6 +549,7 @@ export function buildCard(item: unknown, index: number, stats?: ListStats, opts:
     };
 }
 
+// Campos que el usuario puede activar o desactivar, solo si aparecen en al menos el 30% de los elementos
 export function listColumns(items: unknown[], stats: ListStats, max = 14): Column[] {
     const first = items.find(isObject);
     if (!first) return [];
@@ -546,6 +570,7 @@ export function listColumns(items: unknown[], stats: ListStats, max = 14): Colum
         .map(({ key, label }) => ({ key, label }));
 }
 
+// Reparte los campos de un registro en grupos: datos, referencias, enlaces, listas, objetos e imágenes
 export function buildDetail(obj: JsonObject): DetailModel {
     const { title, usedKey } = pickTitle(obj);
 
@@ -599,6 +624,7 @@ export function buildDetail(obj: JsonObject): DetailModel {
         }
     }
 
+    // Las listas más cortas primero
     model.lists.sort((a, b) => (a.value as unknown[]).length - (b.value as unknown[]).length);
 
     model.gallery = collectImages(obj, 4, 24)

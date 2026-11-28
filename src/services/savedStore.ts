@@ -1,10 +1,12 @@
+// "Mis APIs" sobre localStorage (o solo en memoria si no está disponible). Sin React: lo conecta el hook useSavedApis
 import { MAX_SAVED, STORAGE_KEY, SavedApi, SavedShape, cleanName, makeId, normalizeUrl, parseSaved, suggestName } from "./savedApis";
 
+// Lista vacia fija: el servidor y el primer pintado deben devolver siempre la misma referencia
 const EMPTY: SavedApi[] = [];
 
 let cache: SavedApi[] = EMPTY;
-let lastRaw: string | null | undefined;
-let memoryOnly = false;
+let lastRaw: string | null | undefined; // último texto leído de localStorage, para detectar cambios
+let memoryOnly = false; // true si no se pudo escribir en localStorage y se guarda solo en memoria
 const listeners = new Set<() => void>();
 
 function storage(): Storage | null {
@@ -19,6 +21,7 @@ function emit() {
     listeners.forEach((l) => l());
 }
 
+// Debe devolver la misma referencia mientras lo guardado no cambia (lo exige useSyncExternalStore)
 export function getSnapshot(): SavedApi[] {
     if (memoryOnly) return cache;
     const st = storage();
@@ -40,6 +43,8 @@ export const getServerSnapshot = (): SavedApi[] => EMPTY;
 
 export function subscribe(listener: () => void): () => void {
     listeners.add(listener);
+
+    // Cambios hechos desde otra pestaña
     const onStorage = (e: StorageEvent) => {
         if (e.key === null || e.key === STORAGE_KEY) listener();
     };
@@ -50,6 +55,7 @@ export function subscribe(listener: () => void): () => void {
     };
 }
 
+// Guarda la lista (en localStorage o, si no se puede, en memoria) y avisa a los componentes
 function commit(next: SavedApi[]) {
     cache = next;
     const st = storage();
@@ -72,6 +78,7 @@ export type AddResult =
     | { ok: true; item: SavedApi; created: boolean }
     | { ok: false; reason: "invalid-url" | "limit" };
 
+// Guarda una API, si la URL ya estaba guardada, devuelve la existente sin duplicarla
 export function addApi(rawUrl: string, opts: { name?: string; hint?: string | null; shape?: SavedShape } = {}): AddResult {
     const url = normalizeUrl(rawUrl);
     if (!url) return { ok: false, reason: "invalid-url" };

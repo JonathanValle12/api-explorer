@@ -68,6 +68,7 @@ export function CardView({ card }: { card: CardModel }) {
     );
 }
 
+// Las estadisticas se calculan sobre la lista para que los campos salgan en el mismo orden en cada tarjeta
 export default function CardGridView({ items: rawItems, initial = 24 }: { items: unknown[]; initial?: number }) {
     const items = useMemo(() => rawItems.map(unwrapItem), [rawItems]);
     const [visible, setVisible] = useState(initial);

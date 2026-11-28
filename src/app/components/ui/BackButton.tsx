@@ -6,6 +6,7 @@ export default function BackButton({ fallbackHref = "/", label = "Volver" }: { f
     const router = useRouter();
 
     const goBack = () => {
+        // Sin historial (página abierta directamente) se va a Inicio
         if (window.history.length > 1) router.back();
         else router.push(fallbackHref);
     };

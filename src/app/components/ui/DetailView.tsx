@@ -45,6 +45,7 @@ function RawBlock({ label, value }: { label: string; value: unknown }) {
     );
 }
 
+// Objetos anidados desplegables, a partir de 2 niveles se muestra el JSON en crudo
 function ObjectBlock({ label, value, depth = 0 }: { label: string; value: JsonObject; depth?: number }) {
     const fields = buildFields(value).filter((f) => f.kind !== "null");
     return (

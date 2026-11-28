@@ -18,7 +18,7 @@ function SavedApiCard({
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(api.name);
     const [confirming, setConfirming] = useState(false);
-    const cancelled = useRef(false);
+    const cancelled = useRef(false); // evita que onBlur guarde el nombre al cancelar con Esc
 
     const startEdit = () => {
         cancelled.current = false;

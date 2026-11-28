@@ -32,11 +32,12 @@ function Explorer() {
 
     const [viewMode, setViewMode] = useState<ViewMode>("ui");
 
+    // Resultado ligado a su URL: así "cargando" se deduce y no hace falta setState al empezar el efecto
     const [result, setResult] = useState<{ url: string; data: unknown; error: string | null } | null>(null);
 
     useEffect(() => {
         if (!url) return;
-        let cancelled = false;
+        let cancelled = false; // evita pisar datos si cambias de URL rápido
 
         fetchViaProxy<unknown>(url)
             .then((data) => !cancelled && setResult({ url, data, error: null }))

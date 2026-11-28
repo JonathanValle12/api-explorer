@@ -1,3 +1,4 @@
+// Todas las peticiones pasan por el servidor (/api/fetch-external) para evitar problemas de CORS.
 export async function fetchViaProxy<T>(url: string): Promise<T> {
     const res = await fetch(`/api/fetch-external?url=${encodeURIComponent(url)}`);
     if (!res.ok) {

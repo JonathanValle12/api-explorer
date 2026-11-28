@@ -19,6 +19,7 @@ export interface ExampleApi {
     description: string;
 }
 
+// Nombre con el que se guardan en el navegador, si cambia el formato, subir la versión (v1 -> v2)
 export const STORAGE_KEY = "lab-apis:saved:v1";
 export const MAX_SAVED = 100;
 export const MAX_NAME_LENGTH = 60;
@@ -56,6 +57,7 @@ export const EXAMPLE_APIS: ExampleApi[] = [
     },
 ];
 
+// Acepta solo URLs http(s) y quita el #fragmento, devuelve null si no es válida
 export function normalizeUrl(raw: string): string | null {
     try {
         const u = new URL(raw.trim());
@@ -67,12 +69,14 @@ export function normalizeUrl(raw: string): string | null {
     }
 }
 
+// Partes de la ruta que no sirven para el nombre (api, rest, v1, v2...)
 const GENERIC_SEGMENT_RE = /^(api|apis|rest|json|v\d+(\.\d+)*)$/i;
 
 function capitalize(s: string): string {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Crea un nombre automático como "Users 1 · Jsonplaceholder", o usa el titulo real del dato si se conoce
 export function suggestName(url: string, hint?: string | null): string {
     try {
         const u = new URL(url);
@@ -95,6 +99,7 @@ export function suggestName(url: string, hint?: string | null): string {
     }
 }
 
+// Limpia el nombre (espacios y longitud máxima): devuelve null si queda vacio
 export function cleanName(name: string): string | null {
     const clean = name.replace(/\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH).trim();
     return clean === "" ? null : clean;
@@ -120,6 +125,7 @@ function parseShape(v: unknown): SavedShape | undefined {
     return count === undefined ? { kind } : { kind, count };
 }
 
+// Lee lo guardado en el navegador, si hay datos rotos o repetidos, los descarta en vez de dar error
 export function parseSaved(raw: string | null): SavedApi[] {
     if (!raw) return [];
     let data: unknown;

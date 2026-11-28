@@ -6,6 +6,7 @@ import { MAX_SAVED, SavedShape } from "@/services/savedApis";
 export default function SaveApiButton({ url, shape, hint }: { url: string; shape?: SavedShape; hint?: string | null }) {
     const { ready, items, isSaved, add, removeByUrl } = useSavedApis();
 
+    // Reserva el hueco hasta poder leer localStorage para que el botón no salte
     if (!ready) return <span className="inline-block h-[30px] w-[96px]" aria-hidden />;
 
     const saved = isSaved(url);
